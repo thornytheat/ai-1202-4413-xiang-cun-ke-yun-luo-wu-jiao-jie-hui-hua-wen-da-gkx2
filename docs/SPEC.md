@@ -16,9 +16,11 @@
 
 主通道采用BM25L 长文修正，只统计可见且通过准入的目录。第二候选来源为 `ordered_titles`。系统以 `weight / (rrf_floor + rank)` 合并两个通道，原始分数不跨通道直接比较。名次和平分按标识稳定打破。
 
-`observations` 用 `rows` 追加 `validated_hours`，包含 `identifier, field, sampled, received, schema, unit, value, origin`。`lexicon` 用 `entries` 提交 `source, target, priority, scope`。两者均带 `expected_generation` 与 `effective_at`。第 2 版使用 h，第 1 版的 min 按 `legacy_factor` 转换。采样与交付两时刻都不晚于查询时才可用，并受 `feature_ttl` 约束。优先采用登记来源的新鲜快照，次选其他可转换来源。
+`observations` 用 `rows` 追加 `validated_hours`，包含 `identifier, field, sampled, received, schema, unit, value, origin`。`lexicon` 用 `entries` 提交 `source, target, priority, scope`。两者均带 `expected_generation` 与 `effective_at`。第 2 版使用 h，第 1 版的 min 按 `legacy_factor` 转换。采样与交付两时刻都不晚于查询时才可用，并受 `feature_ttl` 约束。优先采用登记来源的新鲜快照，次选其他可转换来源。迟到记录即使回填更早的采样时刻，在其交付时刻之前的按原时点重查仍不可见，历史引文与读数不变。
+
+每个来源只取查询时点的最新可用读数参与对账。观测过期或格式不合时回退目录 `fallback` 默认间隔，并在特征上标注 `baseline` 分层。两个以上来源的最新读数差值超过 `measurement_tolerance` 时进入 `pending_review`：特征保留各来源的采样、交付时刻与读数，条文降级为仅供参考；待双方新读数落入容许差才撤下警示、恢复 `measured`。引文次序先按 `measured → pending_review → baseline` 分层，再按复核间隔数值与条文编号稳定打破，默认间隔不得把条文顶到实测正常的规程之前。
 
 ## 签发与反馈
 
-`handoff_quotes` 是最终列表，`selection` 是给乡村班线失物值台员的业务摘要。`rejected` 给出过滤原因汇总，未授权条目不参与候选统计。`binding` 记录目录、词典、限制和观测版本。上游换版后旧回执返回 `edition_changed`，客户端以新请求编号重新查询。反馈字段为 `request_id, action_id, kind, item_id, note`，同一 `action_id` 可安全重试。
+`handoff_quotes` 是最终列表，每条带 `desk_guidance`（`actionable`、`tier`、`review_state`、各来源 `origin_readings`）告知值台员该规程可否照办。`selection` 是给乡村班线失物值台员的业务摘要，`details.signal_summary` 给出 `actionable_clauses`、`pending_review` 与待复核各来源读数，`signal_freshness` 单列待复核分桶。仍有可照办规程时 `outcome` 为 `cited`；班线上只剩争议或兜底条文时为 `cited_reference`，问答仍返回引文但标注仅供值台参考。`rejected` 给出过滤原因汇总，未授权条目不参与候选统计。`binding` 记录目录、词典、限制和观测版本。上游换版后旧回执返回 `edition_changed`，客户端以新请求编号重新查询。反馈字段为 `request_id, action_id, kind, item_id, note`，同一 `action_id` 可安全重试。
 摘录返回原文的半开字符区间。按条文编号引用，后续轮次重新核验现时许可。

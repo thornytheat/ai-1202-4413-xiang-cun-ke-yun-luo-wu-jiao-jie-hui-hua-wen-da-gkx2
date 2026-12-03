@@ -62,3 +62,61 @@ class TestDecision(unittest.TestCase):
         for item in documents:
             self.assertEqual(item['signals']['value'], observed[item['identifier']])
             self.assertTrue(item['reason'])
+
+    def _candidate(self, row, feature):
+        return AnswerSpansCandidate(RouteHandbooksEntry.read(row),
+                                    ClauseDiscoveryMatch(row['identifier'], (), 0.17, 0.85), feature)
+
+    def test_baseline_cannot_outrank_a_measured_clause(self):
+        # 实测条文复核间隔更大，但兜底条文不得凭借较小的默认间隔排到前面。
+        scenario = load_scenario()
+        rows = scenario['catalog']['changes'][:3]
+        measured = self._candidate(rows[0], HandbookReviewFeature(40.0, 'registered_origin', 5, None))
+        fallback = self._candidate(rows[1], HandbookReviewFeature(36.0, 'baseline', None, 'expired_observation'))
+        result = self.decide((measured, fallback))
+        self.assertEqual([line.candidate.clause_ref for line in result.lines],
+                         [measured.clause_ref, fallback.clause_ref])
+        guidance = {item['identifier']: item['desk_guidance'] for item in result.describe()['items']}
+        self.assertTrue(guidance[measured.clause_ref]['actionable'])
+        self.assertFalse(guidance[fallback.clause_ref]['actionable'])
+        self.assertEqual(guidance[fallback.clause_ref]['tier'], 'baseline')
+
+    def test_pending_review_sits_between_measured_and_baseline(self):
+        scenario = load_scenario()
+        rows = scenario['catalog']['changes'][:3]
+        measured = self._candidate(rows[0], HandbookReviewFeature(40.0, 'registered_origin', 5, None))
+        pending = self._candidate(rows[1], HandbookReviewFeature(
+            38.0, 'cross_origin_review', 2, 'cross_origin_review', (), 'cross_origin_review', ()))
+        fallback = self._candidate(rows[2], HandbookReviewFeature(36.0, 'baseline', None, 'expired_observation'))
+        result = self.decide((fallback, pending, measured))
+        self.assertEqual([line.candidate.clause_ref for line in result.lines],
+                         [measured.clause_ref, pending.clause_ref, fallback.clause_ref])
+
+    def test_only_disputed_clauses_are_reference_only(self):
+        # 班线上只剩争议条文可查时，问答仍判断其仅供值台参考而非直接照办。
+        scenario = load_scenario()
+        row = scenario['catalog']['changes'][0]
+        disputed = self._candidate(row, HandbookReviewFeature(
+            12.0, 'cross_origin_review', 4, 'cross_origin_review', (), 'cross_origin_review', ()))
+        result = self.decide((disputed,))
+        self.assertEqual(result.status, 'cited_reference')
+        self.assertEqual(result.details['actionable_identifiers'], [])
+        self.assertEqual(result.details['reference_only_identifiers'], [disputed.clause_ref])
+        line = result.describe()['items'][0]
+        self.assertEqual(line['reason'], 'handoff_rule_reference_only')
+        self.assertFalse(line['desk_guidance']['actionable'])
+        self.assertEqual(line['desk_guidance']['review_state'], 'cross_origin_review')
+
+    def test_mixed_answer_keeps_actionable_status_while_flagging_disputes(self):
+        scenario = load_scenario()
+        rows = scenario['catalog']['changes'][:2]
+        measured = self._candidate(rows[0], HandbookReviewFeature(12.0, 'registered_origin', 3, None))
+        disputed = self._candidate(rows[1], HandbookReviewFeature(
+            8.0, 'cross_origin_review', 2, 'cross_origin_review', (), 'cross_origin_review', ()))
+        result = self.decide((disputed, measured))
+        self.assertEqual(result.status, 'cited')
+        self.assertEqual(result.details['actionable_identifiers'], [measured.clause_ref])
+        self.assertEqual(result.details['reference_only_identifiers'], [disputed.clause_ref])
+        reasons = {item['identifier']: item['reason'] for item in result.describe()['items']}
+        self.assertEqual(reasons[measured.clause_ref], 'handoff_rule_with_quote')
+        self.assertEqual(reasons[disputed.clause_ref], 'handoff_rule_reference_only')

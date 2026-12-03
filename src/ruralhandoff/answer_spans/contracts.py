@@ -20,10 +20,14 @@ class AnswerSpansLine:
 
     def describe(self):
         clause_record = self.candidate.entry
+        feature = self.candidate.feature
         return {'identifier': clause_record.clause_ref, 'title': clause_record.handbook_title, 'source': clause_record.source,
                 'district': clause_record.route_district, 'category': clause_record.handoff_kind, 'quantity': self.quantity,
                 'reason': self.reason, 'capacity': clause_record.processing_places, 'handoff_level': clause_record.sensitivity_level,
-                'until': clause_record.retired_at, 'signals': self.candidate.feature.describe(),
+                'until': clause_record.retired_at, 'signals': feature.describe(),
+                'desk_guidance': {'actionable': feature.actionable, 'tier': feature.tier,
+                                  'review_state': feature.review_state,
+                                  'origin_readings': [snapshot.describe() for snapshot in feature.snapshots]},
                 'retrieval': self.candidate.match.describe()}
 
 

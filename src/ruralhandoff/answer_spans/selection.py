@@ -3,7 +3,14 @@ from dataclasses import replace
 from itertools import groupby
 from math import log1p
 
+from ..handbook_review.contracts import TIER_BASELINE, TIER_MEASURED, TIER_PENDING_REVIEW
 from .contracts import AnswerSpansDecision, AnswerSpansLine
+
+
+# 引文次序的观测分层：实测正常在前，待复核居中，回退默认间隔的条文不得顶到实测条文之前。
+TIER_ORDER = {TIER_MEASURED: 0, TIER_PENDING_REVIEW: 1, TIER_BASELINE: 2}
+citation_reason = 'handoff_rule_with_quote'
+reference_only_reason = 'handoff_rule_reference_only'
 
 
 def ordered(clause_candidates, penalty):
@@ -49,11 +56,9 @@ def plan(clause_candidates, view, settings):
     return decide(clause_candidates, view, settings)
 
 
-citation_reason = 'handoff_rule_with_quote'
-
-
 def freshness_rank(item):
-    return item.feature.value
+    # 先按观测分层，再按复核间隔数值；同层内仍保持原有数值次序，跨层不允许兜底反超实测。
+    return TIER_ORDER.get(item.feature.tier, TIER_ORDER[TIER_BASELINE]), item.feature.value
 
 from re import finditer
 from ..lost_property_terms.service import token_values
@@ -94,28 +99,43 @@ def decide(clause_candidates, view, settings):
         quote = evidence(item.entry, desired | prior if view.query.continuation else desired, prior)
         if quote is None or -quote[0] < settings['excerpt_support']:
             continue
-        sources.append((*quote[:2], freshness_rank(item), item.clause_ref, quote[2:], item))
-    sources.sort(key=lambda option: option[:4])
+        tier, reviewed_hours_value = freshness_rank(item)
+        sources.append((tier, reviewed_hours_value, *quote[:2], item.clause_ref, quote[2:], item))
+    # 观测分层优先于段落在原文中的位置：默认间隔或待复核的条文不能顶到实测正常条文之前。
+    sources.sort(key=lambda option: option[:5])
     seen = set()
     excerpts = []
     handoff_citation_issued = []
-    for _, _, _, _, (left, right, text), item in sources:
+    for _, _, _, _, _, (left, right, text), item in sources:
         normalized = tuple(token_values(text))
         if normalized in seen:
             continue
-        handoff_citation_issued.append(AnswerSpansLine(item, 1, citation_reason))
+        reason = citation_reason if item.feature.actionable else reference_only_reason
+        handoff_citation_issued.append(AnswerSpansLine(item, 1, reason))
         seen.add(normalized)
         excerpts.append({'identifier': item.clause_ref, 'start': left, 'end': right, 'quote': text})
         if len(handoff_citation_issued) == view.limit:
             break
     if not handoff_citation_issued:
         return AnswerSpansDecision(status='no_supported_answer', reasons={'insufficient_evidence': 1})
-    return AnswerSpansDecision(tuple(handoff_citation_issued), 'cited', details={'citations': excerpts, 'continued': view.query.continuation})
+    actionable = [line for line in handoff_citation_issued if line.candidate.feature.actionable]
+    # 班线上仍有可照办规程时正常签发；只剩争议/兜底条文时，降级为仅供值台参考。
+    status = 'cited' if actionable else 'cited_reference'
+    return AnswerSpansDecision(tuple(handoff_citation_issued), status,
+                               details={'citations': excerpts, 'continued': view.query.continuation,
+                                        'actionable_identifiers': [line.candidate.clause_ref for line in actionable],
+                                        'reference_only_identifiers': [line.candidate.clause_ref
+                                                                       for line in handoff_citation_issued
+                                                                       if not line.candidate.feature.actionable]})
 
 
 def explain(plan, clause_candidates, view):
-    cards = plan.details.get('citations',[])
-    groups = {choice.clause_ref:choice.entry.route_district for choice in clause_candidates}
-    segments = [(groups[fragment['identifier']], fragment['end']-fragment['start']) for fragment in cards]
-    return {'quoted_characters_per_route':dict(segments),'used_earlier_terms':len(view.query.context_terms),
-            'eligible_sections':len(clause_candidates)}
+    cards = plan.details.get('citations', [])
+    groups = {choice.clause_ref: choice.entry.route_district for choice in clause_candidates}
+    segments = [(groups[fragment['identifier']], fragment['end'] - fragment['start']) for fragment in cards]
+    by_identifier = {choice.clause_ref: choice for choice in clause_candidates}
+    actionable = [fragment['identifier'] for fragment in cards
+                  if by_identifier[fragment['identifier']].feature.actionable]
+    return {'quoted_characters_per_route': dict(segments), 'used_earlier_terms': len(view.query.context_terms),
+            'eligible_sections': len(clause_candidates), 'actionable_sections': len(actionable),
+            'reference_only_sections': len(cards) - len(actionable)}

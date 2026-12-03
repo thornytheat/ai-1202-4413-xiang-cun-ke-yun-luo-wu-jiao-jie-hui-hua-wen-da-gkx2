@@ -150,3 +150,85 @@ class TestBoundEvidence(unittest.TestCase):
         with self.assertRaises(Problem) as removed:
             self.app.search(next_turn,'staff')
         self.assertEqual(removed.exception.code,'edition_changed')
+
+
+class TestCrossOriginReview(unittest.TestCase):
+    def setUp(self):
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.data = load_scenario()
+        self.start = self.data['query']['at']
+        self.now = self.start
+        self.desk = HandoffDesk(Path(folder.name)/'review.sqlite3', load_settings(), lambda: self.now)
+        stage_initial(self.desk, self.data)
+        self.target = self.data['catalog']['changes'][0]['identifier']
+        self.settings = load_settings()
+
+    def _rows(self, registered_value, remote_value, generation, offset=0):
+        base = self.start + offset
+        return {'expected_generation': generation, 'effective_at': base,
+                'rows': [
+                    {'identifier': self.target, 'field': 'validated_hours', 'sampled': base - 40,
+                     'received': base - 35, 'schema': 2, 'unit': 'h',
+                     'value': registered_value, 'origin': 'registered'},
+                    {'identifier': self.target, 'field': 'validated_hours', 'sampled': base - 10,
+                     'received': base - 5, 'schema': 2, 'unit': 'h',
+                     'value': remote_value, 'origin': 'remote-station'},
+                ]}
+
+    def _ask(self, request_id):
+        return self.desk.search(self.data['query'] | {'request_id': request_id, 'at': self.now}, 'reader')
+
+    def test_dispute_warns_then_aligned_readings_retire_the_warning(self):
+        disagreement = self.settings['measurement_tolerance'] + 10
+        self.now = self.start + 200
+        self.desk.manage('observations', self._rows(12.0, 12.0 + disagreement, 1))
+        warned = self._ask('disputed-look')
+        summary = warned['details']['signal_summary']
+        self.assertIn(self.target, summary['pending_review'])
+        quote = next(item for item in warned['handoff_quotes'] if item['identifier'] == self.target)
+        self.assertFalse(quote['desk_guidance']['actionable'])
+        self.assertEqual(quote['desk_guidance']['review_state'], 'cross_origin_review')
+        origins = {reading['origin']: reading for reading in quote['desk_guidance']['origin_readings']}
+        self.assertEqual({origins['registered']['sampled'], origins['remote-station']['sampled']},
+                         {self.start - 40, self.start - 10})
+        self.assertEqual(origins['registered']['value'], 12.0)
+        self.assertEqual(origins['remote-station']['value'], 12.0 + disagreement)
+        # 仍有其它可照办规程时整体状态保持 cited，但争议条目标注为仅供参考。
+        self.assertEqual(quote['reason'], 'handoff_rule_reference_only')
+
+        # 双方新读数落到容许差内，撤下警示。
+        self.now += 200
+        self.desk.manage('observations', self._rows(14.0, 15.0, 2, offset=200))
+        cleared = self._ask('reconciled-look')
+        cleared_summary = cleared['details']['signal_summary']
+        self.assertNotIn(self.target, cleared_summary['pending_review'])
+        cleared_quote = next(item for item in cleared['handoff_quotes'] if item['identifier'] == self.target)
+        self.assertTrue(cleared_quote['desk_guidance']['actionable'])
+        self.assertEqual(cleared_quote['desk_guidance']['tier'], 'measured')
+
+    def test_route_with_only_disputed_clauses_answers_reference_only(self):
+        disagreement = self.settings['measurement_tolerance'] + 10
+        self.now = self.start + 200
+        # 新班线只有一条规程，制造"只剩争议条文可查"的场景。
+        template = self.data['catalog']['changes'][0]
+        sole = {k: v for k, v in template.items()
+                if k in ('operation', 'title', 'detail', 'source', 'category', 'partner',
+                         'tags', 'audience', 'closes', 'capacity', 'handoff_level',
+                         'fallback', 'quality', 'flags')}
+        sole.update({'identifier': 'handoff-sole', 'sequence': 2, 'district': '争议专区',
+                     'opens': self.start - 100})
+        self.desk.manage('stage', {'draft': 'sole-route', 'expected_generation': 1, 'changes': [sole]})
+        self.desk.manage('publish', {'draft': 'sole-route', 'effective_at': self.start})
+        rows = self._rows(12.0, 12.0 + disagreement, 1)
+        for row in rows['rows']:
+            row['identifier'] = 'handoff-sole'
+        self.desk.manage('observations', rows)
+        answer = self.desk.search(
+            self.data['query'] | {'request_id': 'only-disputed', 'at': self.now,
+                                  'district': '争议专区'}, 'reader')
+        self.assertEqual([item['identifier'] for item in answer['handoff_quotes']], ['handoff-sole'])
+        self.assertTrue(all(not item['desk_guidance']['actionable'] for item in answer['handoff_quotes']))
+        self.assertEqual(answer['outcome'], 'cited_reference')
+        self.assertEqual(answer['details']['actionable_identifiers'], [])
+        self.assertEqual(answer['details']['reference_only_identifiers'], ['handoff-sole'])
