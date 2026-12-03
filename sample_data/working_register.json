@@ -1,0 +1,194 @@
+{
+  "catalog": {
+    "draft": "morning-register",
+    "expected_generation": 0,
+    "changes": [
+      {
+        "operation": "upsert",
+        "sequence": 1,
+        "identifier": "handoff-north",
+        "title": "落物交接乘客须知",
+        "detail": "落物交接须登记班线编号和上车站点。 代领时请核实失主提供的物品特征。",
+        "source": "登记点1",
+        "district": "北区",
+        "category": "规程类别甲",
+        "partner": "compatible-primer",
+        "tags": [
+          "落物交接",
+          "乡村客运"
+        ],
+        "audience": [
+          "public"
+        ],
+        "opens": 1780000000,
+        "closes": 2051193600,
+        "capacity": 5,
+        "handoff_level": 2.0,
+        "fallback": 36,
+        "quality": 0.92,
+        "flags": []
+      },
+      {
+        "operation": "upsert",
+        "sequence": 1,
+        "identifier": "handoff-central",
+        "title": "落物交接班线内规",
+        "detail": "落物交接内规要求两名值台员交叉复核封签编号。 保管库位置只发给班线人员。",
+        "source": "登记点2",
+        "district": "中区",
+        "category": "规程类别乙",
+        "partner": "compatible-primer",
+        "tags": [
+          "落物交接",
+          "乡村客运"
+        ],
+        "audience": [
+          "route_staff"
+        ],
+        "opens": 1780000012,
+        "closes": 2051193660,
+        "capacity": 7,
+        "handoff_level": 2.0,
+        "fallback": 36,
+        "quality": 0.83,
+        "flags": []
+      },
+      {
+        "operation": "upsert",
+        "sequence": 1,
+        "identifier": "handoff-west",
+        "title": "落物交接值台清单",
+        "detail": "落物交接确认失主信息后，应保留原始交接编号。 随身物品不得随车二次转运。",
+        "source": "登记点3",
+        "district": "北区",
+        "category": "规程类别甲",
+        "partner": "specialty-layer",
+        "tags": [
+          "落物交接",
+          "乡村客运"
+        ],
+        "audience": [
+          "public"
+        ],
+        "opens": 1780000024,
+        "closes": 2051193720,
+        "capacity": 5,
+        "handoff_level": 2.0,
+        "fallback": 36,
+        "quality": 0.76,
+        "flags": []
+      },
+      {
+        "operation": "upsert",
+        "sequence": 1,
+        "identifier": "handoff-training",
+        "title": "落物交接训练册",
+        "detail": "落物交接实训摘录只供考核使用。",
+        "source": "登记点4",
+        "district": "东区",
+        "category": "规程类别丙",
+        "partner": "specialty-layer",
+        "tags": [
+          "落物交接",
+          "乡村客运"
+        ],
+        "audience": [
+          "public"
+        ],
+        "opens": 1780000036,
+        "closes": 2051193780,
+        "capacity": 2,
+        "handoff_level": 2.0,
+        "fallback": 36,
+        "quality": 0.42,
+        "flags": [
+          "training_only"
+        ]
+      }
+    ]
+  },
+  "publication": {
+    "draft": "morning-register",
+    "effective_at": 1780000000
+  },
+  "lexicon": {
+    "expected_generation": 0,
+    "effective_at": 1780000000,
+    "entries": [
+      {
+        "source": "车里丢东西",
+        "target": "落物交接",
+        "priority": 20
+      }
+    ]
+  },
+  "policy": {
+    "expected_generation": 0,
+    "effective_at": 1780000000,
+    "rules": [
+      {
+        "kind": "allow",
+        "selector": "audience",
+        "subject": "staff:route_staff",
+        "opens": 1780000000,
+        "closes": 2051193600,
+        "reason": "handbook_read_granted"
+      }
+    ]
+  },
+  "observations": {
+    "expected_generation": 0,
+    "effective_at": 1780000000,
+    "rows": [
+      {
+        "identifier": "handoff-north",
+        "field": "validated_hours",
+        "sampled": 1780000240,
+        "received": 1780000265,
+        "schema": 2,
+        "unit": "h",
+        "value": 12.0,
+        "origin": "registered"
+      },
+      {
+        "identifier": "handoff-central",
+        "field": "validated_hours",
+        "sampled": 1780000240,
+        "received": 1780000265,
+        "schema": 1,
+        "unit": "min",
+        "value": 240.0,
+        "origin": "registered"
+      },
+      {
+        "identifier": "handoff-west",
+        "field": "validated_hours",
+        "sampled": 1780000240,
+        "received": 1780000265,
+        "schema": 2,
+        "unit": "h",
+        "value": 6.0,
+        "origin": "registered"
+      },
+      {
+        "identifier": "handoff-training",
+        "field": "validated_hours",
+        "sampled": 1780000240,
+        "received": 1780000265,
+        "schema": 2,
+        "unit": "h",
+        "value": 3.0,
+        "origin": "registered"
+      }
+    ]
+  },
+  "query": {
+    "request_id": "first-look",
+    "subject": "sample-reader",
+    "text": "车里丢东西",
+    "at": 1780000400,
+    "amount": 1,
+    "handoff_level": 2.0,
+    "limit": 4
+  }
+}

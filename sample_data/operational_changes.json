@@ -1,0 +1,242 @@
+{
+  "catalog": {
+    "draft": "late-feed",
+    "expected_generation": 1,
+    "changes": [
+      {
+        "operation": "upsert",
+        "sequence": 2,
+        "identifier": "handoff-new",
+        "title": "落物交接跨站签认",
+        "detail": "落物交接跨站签认需要上一站传来的接收回执。",
+        "source": "登记点5",
+        "district": "南区",
+        "category": "规程类别乙",
+        "partner": "compatible-primer",
+        "tags": [
+          "落物交接",
+          "乡村客运"
+        ],
+        "audience": [
+          "public"
+        ],
+        "opens": 1780000048,
+        "closes": 2051193840,
+        "capacity": 8,
+        "handoff_level": 2.0,
+        "fallback": 36,
+        "quality": 0.95,
+        "flags": []
+      },
+      {
+        "identifier": "handoff-training",
+        "operation": "withdraw",
+        "sequence": 2
+      },
+      {
+        "operation": "upsert",
+        "sequence": 0,
+        "identifier": "handoff-west",
+        "title": "落物交接值台清单",
+        "detail": "落物交接确认失主信息后，应保留原始交接编号。 随身物品不得随车二次转运。",
+        "source": "登记点3",
+        "district": "北区",
+        "category": "规程类别甲",
+        "partner": "specialty-layer",
+        "tags": [
+          "落物交接",
+          "乡村客运"
+        ],
+        "audience": [
+          "public"
+        ],
+        "opens": 1780000024,
+        "closes": 2051193720,
+        "capacity": 5,
+        "handoff_level": 2.0,
+        "fallback": 36,
+        "quality": 0.76,
+        "flags": []
+      },
+      {
+        "operation": "upsert",
+        "sequence": 2,
+        "identifier": "handoff-west",
+        "title": "落物交接值台清单",
+        "detail": "落物交接确认失主信息后，应保留原始交接编号。 随身物品不得随车二次转运。",
+        "source": "登记点3",
+        "district": "北区",
+        "category": "规程类别甲",
+        "partner": "specialty-layer",
+        "tags": [
+          "落物交接",
+          "乡村客运"
+        ],
+        "audience": [
+          "public"
+        ],
+        "opens": 1780000024,
+        "closes": 2051193720,
+        "capacity": 8,
+        "handoff_level": 2.0,
+        "fallback": 36,
+        "quality": 0.76,
+        "flags": []
+      },
+      {
+        "operation": "upsert",
+        "sequence": 2,
+        "identifier": "handoff-west",
+        "title": "落物交接值台清单",
+        "detail": "落物交接确认失主信息后，应保留原始交接编号。 随身物品不得随车二次转运。",
+        "source": "登记点3",
+        "district": "北区",
+        "category": "规程类别甲",
+        "partner": "specialty-layer",
+        "tags": [
+          "落物交接",
+          "乡村客运"
+        ],
+        "audience": [
+          "public"
+        ],
+        "opens": 1780000024,
+        "closes": 2051193720,
+        "capacity": 9,
+        "handoff_level": 2.0,
+        "fallback": 36,
+        "quality": 0.76,
+        "flags": []
+      },
+      {
+        "operation": "upsert",
+        "sequence": 2,
+        "identifier": "handoff-empty",
+        "title": "落物交接班线内规",
+        "detail": "落物交接内规要求两名值台员交叉复核封签编号。 保管库位置只发给班线人员。",
+        "source": "登记点2",
+        "district": "中区",
+        "category": "规程类别乙",
+        "partner": "compatible-primer",
+        "tags": [
+          "落物交接",
+          "乡村客运"
+        ],
+        "audience": [
+          "route_staff"
+        ],
+        "opens": 1780000012,
+        "closes": 1780000000,
+        "capacity": 7,
+        "handoff_level": 2.0,
+        "fallback": 36,
+        "quality": 0.83,
+        "flags": []
+      }
+    ]
+  },
+  "publication": {
+    "draft": "late-feed",
+    "effective_at": 1780000600
+  },
+  "lexicon": {
+    "expected_generation": 1,
+    "effective_at": 1780000600,
+    "entries": [
+      {
+        "source": "车里丢东西",
+        "target": "",
+        "priority": 40
+      },
+      {
+        "source": "车里丢东西",
+        "target": "落物交接",
+        "priority": 23
+      },
+      {
+        "source": "乡村客运",
+        "target": "落物交接",
+        "priority": 12
+      }
+    ]
+  },
+  "policy": {
+    "expected_generation": 1,
+    "effective_at": 1780000600,
+    "rules": [
+      {
+        "kind": "suspend",
+        "selector": "identifier",
+        "subject": "handoff-north",
+        "opens": 1780000600,
+        "closes": 2051193600,
+        "reason": "handoff_clause_revoked"
+      }
+    ]
+  },
+  "observations": {
+    "expected_generation": 1,
+    "effective_at": 1780000600,
+    "rows": [
+      {
+        "identifier": "handoff-new",
+        "field": "validated_hours",
+        "sampled": 1780000590,
+        "received": 1780000615,
+        "schema": 2,
+        "unit": "h",
+        "value": 2,
+        "origin": "registered"
+      },
+      {
+        "identifier": "handoff-central",
+        "field": "validated_hours",
+        "sampled": 1780000598,
+        "received": 1780000623,
+        "schema": 4,
+        "unit": "min",
+        "value": 0,
+        "origin": "registered"
+      },
+      {
+        "identifier": "handoff-west",
+        "field": "validated_hours",
+        "sampled": 1780000900,
+        "received": 1780000925,
+        "schema": 2,
+        "unit": "h",
+        "value": 0,
+        "origin": "registered"
+      },
+      {
+        "identifier": "handoff-west",
+        "field": "validated_hours",
+        "sampled": 1780000612,
+        "received": 1780000608,
+        "schema": 2,
+        "unit": "h",
+        "value": 20,
+        "origin": "registered"
+      },
+      {
+        "identifier": "handoff-west",
+        "field": "unmapped_metric",
+        "sampled": 1780000240,
+        "received": 1780000265,
+        "schema": 2,
+        "unit": "h",
+        "value": 1,
+        "origin": "registered"
+      }
+    ]
+  },
+  "query": {
+    "request_id": "after-feed",
+    "subject": "sample-reader",
+    "text": "车里丢东西",
+    "at": 1780000680,
+    "amount": 1,
+    "handoff_level": 2.0,
+    "limit": 4
+  }
+}
